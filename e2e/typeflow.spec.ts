@@ -8,6 +8,7 @@ test.describe('TypeFlow Authenticated End-to-End Journey', () => {
   }) => {
     const consoleErrors: string[] = [];
     let supabaseCallsDuringTypingTest = 0;
+    let introInsertPayload: Record<string, unknown> | null = null;
     let inTypingTest = false;
 
     page.on('console', (msg) => {
@@ -100,6 +101,7 @@ test.describe('TypeFlow Authenticated End-to-End Journey', () => {
       }
 
       if (url.includes('/rest/v1/intro_typing_sessions') && method === 'POST') {
+        introInsertPayload = req.postDataJSON() as Record<string, unknown>;
         return route.fulfill({ status: 201, body: '' });
       }
 
@@ -151,14 +153,26 @@ test.describe('TypeFlow Authenticated End-to-End Journey', () => {
     ).toBeVisible();
     await expect(page.getByTestId('header-username')).toHaveText('Deepak');
 
+    const consentCheckbox = page.getByRole('checkbox', {
+      name: /save my 15-second introduction text and typing statistics/i,
+    });
+    await expect(consentCheckbox).toBeVisible();
+    await expect(consentCheckbox).toBeChecked();
+
     const introInput = page.getByLabel('Free typing area for 15 seconds');
-    await introInput.fill('Testing my typing speed in TypeFlow');
-    await expect(page.getByTestId('intro-char-count')).toHaveText('35');
+    await introInput.fill('I am Deepakraj, I am from Coimbatore.');
+    await expect(page.getByTestId('intro-char-count')).toHaveText('37');
 
     // Wait for 15s intro timer to auto-complete
     await expect(
       page.getByRole('heading', { name: 'Warm-up Complete' })
     ).toBeVisible({ timeout: 20000 });
+
+    expect(introInsertPayload).not.toBeNull();
+    expect(introInsertPayload!.typed_text).toBe(
+      'I am Deepakraj, I am from Coimbatore.'
+    );
+    expect(introInsertPayload!.character_count).toBe(37);
 
     // 3. Intro summary -> Continue to Typing Test
     await page

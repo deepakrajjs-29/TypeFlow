@@ -171,10 +171,14 @@ describe('TypeFlow Auth & Protected Journey', () => {
     ).toBeInTheDocument();
     expect(screen.getByTestId('header-username')).toHaveTextContent('Priya');
     expect(screen.getByTestId('intro-timer')).toHaveTextContent('15s');
+    const consentCheckbox = screen.getByRole('checkbox', {
+      name: /save my 15-second introduction text and typing statistics/i,
+    });
+    expect(consentCheckbox).toBeChecked();
 
     const introBox = screen.getByLabelText('Free typing area for 15 seconds');
-    await user.type(introBox, 'Hello TypeFlow');
-    expect(screen.getByTestId('intro-char-count')).toHaveTextContent('14');
+    await user.type(introBox, 'I am Deepakraj, I am from Coimbatore.');
+    expect(screen.getByTestId('intro-char-count')).toHaveTextContent('37');
 
     await act(async () => {
       vi.advanceTimersByTime(15200);
@@ -211,5 +215,50 @@ describe('TypeFlow Auth & Protected Journey', () => {
     expect(
       await screen.findByRole('heading', { name: 'Welcome to TypeFlow' })
     ).toBeInTheDocument();
+  });
+
+  it('does not save typed_text when user unticks the default-checked consent checkbox', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const saveSpy = vi.spyOn(
+      await import('./services/supabase/introService'),
+      'saveIntroSession'
+    );
+
+    vi.spyOn(authService, 'getCurrentSession').mockResolvedValue({
+      user: {
+        id: 'user-1',
+        email: 'priya@example.com',
+        user_metadata: { full_name: 'Priya' },
+      },
+    } as unknown as Session);
+
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Share Your Thoughts' });
+
+    const checkbox = screen.getByRole('checkbox', {
+      name: /save my 15-second introduction text and typing statistics/i,
+    });
+    expect(checkbox).toBeChecked();
+    await user.click(checkbox);
+    expect(checkbox).not.toBeChecked();
+
+    await user.type(
+      screen.getByLabelText('Free typing area for 15 seconds'),
+      'Private intro text'
+    );
+
+    await act(async () => {
+      vi.advanceTimersByTime(15200);
+    });
+
+    expect(
+      await screen.findByRole('heading', { name: 'Warm-up Complete' })
+    ).toBeInTheDocument();
+    expect(saveSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        consentGiven: false,
+      })
+    );
   });
 });

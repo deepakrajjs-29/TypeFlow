@@ -28,22 +28,22 @@ export function getIntroSessionIdentifier(): string {
 }
 
 /**
- * Persists 15-second introductory typing metrics to Supabase
- * ONLY when the user has explicitly consented, Supabase is configured,
- * and an authenticated user session exists.
+ * Persists the 15-second introductory typing text and metrics to Supabase
+ * ONLY when consentGiven is true, Supabase is configured, and an authenticated user exists.
+ * When consentGiven is false, neither typedText nor metrics are sent or retained.
  * Derives `user_id` strictly from the authenticated Supabase user (never client input).
- * Never throws: failures are returned gracefully so the user experience continues.
  */
 export async function saveIntroSession(params: {
   metrics: IntroMetrics;
+  typedText: string;
   consentGiven: boolean;
 }): Promise<IntroPersistenceResult> {
-  const { metrics, consentGiven } = params;
+  const { metrics, typedText, consentGiven } = params;
 
   if (!consentGiven) {
     return {
       status: 'skipped',
-      message: 'Metrics kept locally (consent not selected).',
+      message: 'Introduction text and metrics kept locally (saving disabled).',
     };
   }
 
@@ -67,7 +67,8 @@ export async function saveIntroSession(params: {
     if (userError || !userData.user) {
       return {
         status: 'error',
-        message: 'Could not verify authenticated user for remote save; local summary is ready.',
+        message:
+          'Could not verify authenticated user for remote save; local summary is ready.',
       };
     }
 
@@ -82,6 +83,7 @@ export async function saveIntroSession(params: {
       backspace_count: metrics.backspaceCount,
       initial_wpm: metrics.initialWpm,
       initial_accuracy: metrics.initialAccuracy,
+      typed_text: typedText,
     });
 
     if (error) {
@@ -93,7 +95,8 @@ export async function saveIntroSession(params: {
 
     return {
       status: 'saved',
-      message: 'Introductory metrics saved to your account.',
+      message:
+        'Your 15-second introduction text and metrics were saved to your account.',
     };
   } catch {
     return {

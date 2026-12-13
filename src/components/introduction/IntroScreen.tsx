@@ -17,7 +17,7 @@ interface IntroScreenProps {
 
 export function IntroScreen({ onComplete }: IntroScreenProps) {
   const [text, setText] = useState('');
-  const [consentGiven, setConsentGiven] = useState(false);
+  const [consentGiven, setConsentGiven] = useState(true);
   const [status, setStatus] = useState<'idle' | 'running' | 'saving'>('idle');
   const [remainingSeconds, setRemainingSeconds] = useState<number>(
     INTRO_DURATION_SECONDS
@@ -28,7 +28,7 @@ export function IntroScreen({ onComplete }: IntroScreenProps) {
   const backspaceCountRef = useRef<number>(0);
   const pauseCountRef = useRef<number>(0);
   const textRef = useRef<string>('');
-  const consentRef = useRef<boolean>(false);
+  const consentRef = useRef<boolean>(true);
   const finishedRef = useRef<boolean>(false);
 
   textRef.current = text;
@@ -39,8 +39,9 @@ export function IntroScreen({ onComplete }: IntroScreenProps) {
     finishedRef.current = true;
     setStatus('saving');
 
+    const finalTypedText = textRef.current;
     const metrics = computeIntroMetrics({
-      characterCount: textRef.current.length,
+      characterCount: finalTypedText.length,
       backspaceCount: backspaceCountRef.current,
       pauseCount: pauseCountRef.current,
       durationSeconds: INTRO_DURATION_SECONDS,
@@ -48,6 +49,7 @@ export function IntroScreen({ onComplete }: IntroScreenProps) {
 
     const persistence = await saveIntroSession({
       metrics,
+      typedText: finalTypedText,
       consentGiven: consentRef.current,
     });
 
@@ -106,6 +108,7 @@ export function IntroScreen({ onComplete }: IntroScreenProps) {
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     if (finishedRef.current) return;
     const nextValue = e.target.value;
+    textRef.current = nextValue;
     setText(nextValue);
     recordActivityTimestamp();
   };
@@ -206,25 +209,23 @@ export function IntroScreen({ onComplete }: IntroScreenProps) {
             />
             <div className="space-y-2 text-sm text-slate-600">
               <p>
-                <strong className="font-medium text-slate-800">
-                  Privacy notice:
-                </strong>{' '}
-                Your typed words and name are never stored on our servers. With
-                your permission, TypeFlow can save only anonymous summary counts
-                (speed, character count, and backspace count) from this
-                15-second introduction.
+                When enabled, your 15-second introduction text and typing
+                statistics will be saved to your account. You can untick this
+                option at any time before the timer ends.
               </p>
               <label className="inline-flex cursor-pointer items-center gap-2.5 text-slate-800">
                 <input
                   type="checkbox"
                   checked={consentGiven}
-                  onChange={(e) => setConsentGiven(e.target.checked)}
+                  onChange={(e) => {
+                    consentRef.current = e.target.checked;
+                    setConsentGiven(e.target.checked);
+                  }}
                   disabled={status === 'saving'}
                   className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
                 />
                 <span className="font-medium">
-                  I consent to sharing anonymous 15-second summary metrics
-                  (optional)
+                  Save my 15-second introduction text and typing statistics
                 </span>
               </label>
             </div>
