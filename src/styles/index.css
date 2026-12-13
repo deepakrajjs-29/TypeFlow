@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: #ffffff;
+    color: #0f172a;
+    scroll-behavior: smooth;
+  }
+
+  /* Clear, accessible focus rings for keyboard navigation */
+  :focus-visible {
+    outline: 3px solid #2563eb;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Text size accessibility scale classes */
+.text-scale-normal {
+  --passage-size: 1.25rem;
+  --passage-leading: 2rem;
+}
+
+.text-scale-large {
+  --passage-size: 1.5rem;
+  --passage-leading: 2.35rem;
+}
+
+.text-scale-xlarge {
+  --passage-size: 1.75rem;
+  --passage-leading: 2.75rem;
+}
+
+.passage-text {
+  font-family: var(--font-mono);
+  font-size: var(--passage-size, 1.25rem);
+  line-height: var(--passage-leading, 2rem);
+}
